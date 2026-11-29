@@ -163,6 +163,7 @@ function renderSociedade(S, targetId){
   const gJV = S.gastos.filter(g=>g.jv), gL = S.gastos.filter(g=>!g.jv);
   const somaG = (arr,k)=>arr.reduce((t,g)=>t+g[k],0);
   const brutoCam = a.camurim.total - a.camurim.gastoLotes;
+  const pctBC = brutoCam/(a.arca.total+brutoCam), pctBA = 1-pctBC;
   const passos = [
     ['Concluído','Vendas de '+S.vendidasTotal+' das 8 unidades e recebimento dos créditos na conta da Caixa; valores repassados à conta da JV.'],
     ['Concluído','Adiantamento (retirada antecipada) de '+brl(S.retiradas.arca)+' para a Arca e '+brl(S.retiradas.camurim)+' para a Camurim, em 15 e 16/10/2026.'],
@@ -177,10 +178,11 @@ function renderSociedade(S, targetId){
   el.innerHTML = `
     <div class="slide">
       <div class="kicker">Sociedade Camurim × Arca — Morada Bela e Morada Bela II · posição em ${S.atualizadoEm}</div>
-      <p class="insight">A <b>Arca aportou ${brl(a.arca.total)}</b> (${pct(a.arca.pct)}) e a <b>Camurim ${brl(a.camurim.total)}</b> (${pct(a.camurim.pct)}). Já foram vendidas <b>${S.vendidasTotal} das 8 unidades</b> (${brl(S.brutoTotal)}) e cada empresa retirou <b>${brl(S.retiradas.camurim)}</b> antecipadamente. Para ajustar a sociedade, a <b>${devedor} repassa ${brl(Math.abs(ac.repasse))} à ${credor}</b>; o restante das vendas se divide 50/50.</p>
+      <p class="insight">A <b>Camurim aportou ${brl(brutoCam)}</b> (${pct(pctBC)}) e a <b>Arca ${brl(a.arca.total)}</b> (${pct(pctBA)}): a Camurim colocou ${brl(brutoCam-a.arca.total)} a mais. Porém, a conta da JV pagou <b>${brl(-a.camurim.gastoLotes)}</b> em despesas de lotes que são só da Camurim, e a parte da Arca nesse valor (<b>${brl(-a.camurim.gastoLotes/2)}</b>) precisa ser reembolsada. Com isso, para ajustar a sociedade, a <b>${devedor} repassa ${brl(Math.abs(ac.repasse))} à ${credor}</b>; já foram vendidas <b>${S.vendidasTotal} das 8 unidades</b> (${brl(S.brutoTotal)}), cada empresa retirou <b>${brl(S.retiradas.camurim)}</b> antecipadamente e o restante das vendas se divide 50/50.</p>
       <div class="kpi-grid" style="margin-bottom:0;">
-        ${kpi('Aporte Arca',brl(a.arca.total),pct(a.arca.pct)+' do total','accent')}
-        ${kpi('Aporte Camurim',brl(a.camurim.total),pct(a.camurim.pct)+' do total','accent')}
+        ${kpi('Aporte Arca',brl(a.arca.total),pct(pctBA)+' do total','accent')}
+        ${kpi('Aporte Camurim',brl(brutoCam),pct(pctBC)+' do total','accent')}
+        ${kpi('Lotes da Camurim pagos pela JV',brl(-a.camurim.gastoLotes),'metade da Arca: '+brl(-a.camurim.gastoLotes/2))}
         ${kpi('Gasto total da JV',brl(S.custoJV),'Morada Bela + Morada Bela II')}
         ${kpi('Vendido até agora',brl(S.brutoTotal),S.vendidasTotal+' de 8 unidades')}
         ${kpi('Caixa da JV',brl(S.caixa),'em '+S.caixaData)}
@@ -190,7 +192,7 @@ function renderSociedade(S, targetId){
 
     <div class="slide">
       <div class="kicker">${Q(1,'Quanto cada empresa aportou?')}</div>
-      <p class="insight">Somando o que entrou na conta da JV, os pagamentos feitos diretamente e os terrenos, a <b>Camurim aportou ${brl(brutoCam)}</b> e a <b>Arca ${brl(a.arca.total)}</b>. Como a JV pagou <b>${brl(-a.camurim.gastoLotes)}</b> em lotes que são só da Camurim, esse valor precisa ser reembolsado: descontado, o aporte da Camurim é <b>${brl(a.camurim.total)}</b>.</p>
+      <p class="insight">Somando o que entrou na conta da JV, os pagamentos feitos diretamente e os terrenos, a <b>Camurim aportou ${brl(brutoCam)}</b> e a <b>Arca ${brl(a.arca.total)}</b> — a Camurim aportou mais. Depois dos aportes, a conta da JV pagou <b>${brl(-a.camurim.gastoLotes)}</b> em lotes que são só da Camurim; a parte da Arca nesse valor, <b>${brl(-a.camurim.gastoLotes/2)}</b>, é reembolsada pela Camurim (item 4).</p>
       <div class="pair"><div class="col"><div class="chart-wrap short"><canvas id="soc-chartAportes"></canvas></div></div>
       <div class="col"><table style="width:100%;border-collapse:collapse;font-size:12.5px;">
         <thead><tr><th ${th}></th><th ${thr}>Arca</th><th ${thr}>Camurim</th></tr></thead>
@@ -199,14 +201,12 @@ function renderSociedade(S, targetId){
         <tr><td ${td}>Pagamentos diretos fora da conta da JV</td><td ${tdr}>${brl(a.arca.direto)}</td><td ${tdr}>${a.camurim.direto?brl(a.camurim.direto):'—'}</td></tr>
         <tr><td ${td}>Terrenos integralizados na JV (2 × R$ 70.000)</td><td ${tdr}>—</td><td ${tdr}>${brl(a.camurim.terrenos)}</td></tr>
         <tr><td ${tdT}>Total aportado</td><td ${tdTr}>${brl(a.arca.total)}</td><td ${tdTr}>${brl(brutoCam)}</td></tr>
-        <tr><td ${td}>Participação nos aportes</td><td ${tdr}>${pct(a.arca.total/(a.arca.total+brutoCam))}</td><td ${tdr}>${pct(brutoCam/(a.arca.total+brutoCam))}</td></tr>
-        <tr><td ${td}>Gastos dos lotes exclusivos da Camurim pagos depois pela conta da JV</td><td ${tdr}>—</td><td ${tdr}>${brl(-a.camurim.gastoLotes)}</td></tr>
-        <tr><td ${td}>(−) Dedução do aporte da Camurim</td><td ${tdr}>—</td><td ${tdr}>${brl(a.camurim.gastoLotes)}</td></tr>
-        <tr><td ${tdT}>Aporte após a dedução</td><td ${tdTr}>${brl(a.arca.total)}</td><td ${tdTr}>${brl(a.camurim.total)}</td></tr>
-        <tr><td ${td}>Participação após a dedução</td><td ${tdr}>${pct(a.arca.pct)}</td><td ${tdr}>${pct(a.camurim.pct)}</td></tr>
-        <tr><td ${tdT}>Reembolso devido pela Camurim (gastos dos lotes pagos pela JV)</td><td ${tdT}></td><td ${tdTr}>${brl(-a.camurim.gastoLotes)}</td></tr>
+        <tr><td ${td}>Participação nos aportes</td><td ${tdr}>${pct(pctBA)}</td><td ${tdr}>${pct(pctBC)}</td></tr>
+        <tr><td ${td}>Gastos dos lotes exclusivos da Camurim, pagos depois pela conta da JV (recurso das duas empresas)</td><td ${tdr}>—</td><td ${tdr}>${brl(-a.camurim.gastoLotes)}</td></tr>
+        <tr><td ${td}>Parte da Arca nesses gastos (50%)</td><td ${tdr}>${brl(-a.camurim.gastoLotes/2)}</td><td ${tdr}></td></tr>
+        <tr><td ${tdT}>Reembolso da Camurim à Arca (50% dos gastos dos lotes)</td><td ${tdT}></td><td ${tdTr}>${brl(-a.camurim.gastoLotes/2)}</td></tr>
         </tbody></table></div></div>
-      <p style="font-size:11.5px;color:#9aa4b2;margin:8px 0 0;">A parte da Arca nesse reembolso (${brl(-a.camurim.gastoLotes/2)}) compõe o repasse do item 4. Valores sujeitos à conferência dos comprovantes dos pagamentos diretos e do valor dos terrenos.</p>
+      <p style="font-size:11.5px;color:#9aa4b2;margin:8px 0 0;">Este reembolso é um dos componentes do repasse do item 4, que também considera a diferença de aportes a favor da Camurim. Valores sujeitos à conferência dos comprovantes dos pagamentos diretos e do valor dos terrenos.</p>
     </div>
 
     <div class="slide">
@@ -238,11 +238,11 @@ function renderSociedade(S, targetId){
 
     <div class="slide">
       <div class="kicker">${Q(4,'Quanto precisa ser repassado para ajustar a sociedade?')}</div>
-      <p class="insight">Proposta: a <b>${devedor} repassa ${brl(Math.abs(ac.repasse))} à ${credor}</b>. Isso iguala o aporte das duas empresas (${brl((a.arca.total+a.camurim.total)/2)} cada) depois de a Camurim assumir os gastos dos seus lotes.</p>
+      <p class="insight">Proposta: a <b>${devedor} repassa ${brl(Math.abs(ac.repasse))} à ${credor}</b>. Ele soma o reembolso de metade dos gastos dos lotes da Camurim pagos pela JV (${brl(ac.lotesMetade)}) e da despesa de lote paga pela Arca (${brl(ac.lotesArca)}), menos a compensação pela diferença de aportes, que foi a favor da Camurim (${brl(-ac.equalizPre)}).</p>
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
         <thead><tr><th ${th}>Componente</th><th ${thr}>Valor</th></tr></thead>
         <tbody>
-        <tr><td ${td}>Equalização dos aportes entre as duas empresas (negativo: a Arca aportou menos antes dos lotes)</td><td ${tdr}>${brl(ac.equalizPre)}</td></tr>
+        <tr><td ${td}>Compensação da diferença de aportes: a Camurim aportou ${brl(brutoCam-a.arca.total)} a mais e a Arca compensa metade (negativo = a favor da Camurim)</td><td ${tdr}>${brl(ac.equalizPre)}</td></tr>
         <tr><td ${td}>Metade da Arca nos gastos dos lotes da Camurim pagos pela conta da JV (${brl(ac.lotesPool)} ÷ 2)</td><td ${tdr}>${brl(ac.lotesMetade)}</td></tr>
         <tr><td ${td}>Despesa de lote da Camurim paga diretamente pela Arca (ART do Lote 16 QAH)</td><td ${tdr}>${brl(ac.lotesArca)}</td></tr>
         <tr><td ${tdT}>Repasse da ${devedor} à ${credor}</td><td ${tdTr}>${brl(Math.abs(ac.repasse))}</td></tr>
@@ -256,7 +256,7 @@ function renderSociedade(S, targetId){
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
         <thead><tr><th ${th}></th><th ${thr}>Arca</th><th ${thr}>Camurim</th><th ${thr}>Total</th></tr></thead>
         <tbody>
-        <tr><td ${td}>Aporte ajustado (item 1)</td><td ${tdr}>${brl(a.arca.total)}</td><td ${tdr}>${brl(a.camurim.total)}</td><td ${tdr}>${brl(a.arca.total+a.camurim.total)}</td></tr>
+        <tr><td ${td}>Capital aportado, já descontados os gastos dos lotes da Camurim pagos pela JV</td><td ${tdr}>${brl(a.arca.total)}</td><td ${tdr}>${brl(a.camurim.total)}</td><td ${tdr}>${brl(a.arca.total+a.camurim.total)}</td></tr>
         <tr><td ${td}>(+) 50% do lucro da JV (${brl(f.lucro)})</td><td ${tdr}>${brl(f.lucro/2)}</td><td ${tdr}>${brl(f.lucro/2)}</td><td ${tdr}>${brl(f.lucro)}</td></tr>
         <tr><td ${td}>(+/−) Despesa de lote paga pela Arca</td><td ${tdr}>${brl(ac.lotesArca)}</td><td ${tdr}>${brl(-ac.lotesArca)}</td><td ${tdr}>${brl(0)}</td></tr>
         <tr><td ${tdT}>Total a receber ao final</td><td ${tdTr}>${brl(f.payA)}</td><td ${tdTr}>${brl(f.payC)}</td><td ${tdTr}>${brl(f.payA+f.payC)}</td></tr>
@@ -292,11 +292,9 @@ function renderSociedade(S, targetId){
     </div>`;
   if(typeof Chart==='undefined') return;
   new Chart(document.getElementById('soc-chartAportes'), { type:'bar',
-    data:{ labels:['Arca','Camurim'], datasets:[
-      { label:'Aporte após dedução', data:[a.arca.total,a.camurim.total], backgroundColor:['#C9B183','#16352a'], borderRadius:2, barPercentage:0.5 },
-      { label:'Gastos dos lotes pagos pela JV (a reembolsar)', data:[0,-a.camurim.gastoLotes], backgroundColor:'#B3432B', borderRadius:2, barPercentage:0.5 } ] },
-    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:10}}}},
-      scales:{ x:{ stacked:true, beginAtZero:true, grid:{display:false}, ticks:{ callback:v=>brlK(v), font:{size:11} } }, y:{ stacked:true, grid:{display:false}, ticks:{ font:{size:12,weight:'700'} } } } } });
+    data:{ labels:['Arca','Camurim'], datasets:[{ data:[a.arca.total,brutoCam], backgroundColor:['#C9B183','#16352a'], borderRadius:2, barPercentage:0.5 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>brl(c.parsed.x)}}},
+      scales:{ x:{ beginAtZero:true, grid:{display:false}, ticks:{ callback:v=>brlK(v), font:{size:11} } }, y:{ grid:{display:false}, ticks:{ font:{size:12,weight:'700'} } } } } });
   new Chart(document.getElementById('soc-chartGastos'), { type:'bar',
     data:{ labels:S.gastos.map(g=>cap(g.nome)), datasets:[{ data:S.gastos.map(g=>g.custo), backgroundColor:S.gastos.map(g=>g.jv?'#16352a':'#C9B183'), borderRadius:2, barPercentage:0.6 }] },
     options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
