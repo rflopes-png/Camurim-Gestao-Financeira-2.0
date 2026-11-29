@@ -162,6 +162,7 @@ function renderSociedade(S, targetId){
   const devedor = ac.repasse >= 0 ? 'Camurim' : 'Arca', credor = ac.repasse >= 0 ? 'Arca' : 'Camurim';
   const gJV = S.gastos.filter(g=>g.jv), gL = S.gastos.filter(g=>!g.jv);
   const somaG = (arr,k)=>arr.reduce((t,g)=>t+g[k],0);
+  const brutoCam = a.camurim.total - a.camurim.gastoLotes;
   const passos = [
     ['Concluído','Vendas de '+S.vendidasTotal+' das 8 unidades e recebimento dos créditos na conta da Caixa; valores repassados à conta da JV.'],
     ['Concluído','Adiantamento (retirada antecipada) de '+brl(S.retiradas.arca)+' para a Arca e '+brl(S.retiradas.camurim)+' para a Camurim, em 15 e 16/10/2026.'],
@@ -189,19 +190,23 @@ function renderSociedade(S, targetId){
 
     <div class="slide">
       <div class="kicker">${Q(1,'Quanto cada empresa aportou?')}</div>
-      <p class="insight">Somando o que entrou na conta da JV, os pagamentos feitos diretamente pela Arca e os terrenos trazidos pela Camurim, a Arca aportou <b>${brl(a.arca.total)}</b> e a Camurim <b>${brl(a.camurim.total)}</b>.</p>
+      <p class="insight">Somando o que entrou na conta da JV, os pagamentos feitos diretamente e os terrenos, a <b>Camurim aportou ${brl(brutoCam)}</b> e a <b>Arca ${brl(a.arca.total)}</b>. Como a JV pagou <b>${brl(-a.camurim.gastoLotes)}</b> em lotes que são só da Camurim, esse valor precisa ser reembolsado: descontado, o aporte da Camurim é <b>${brl(a.camurim.total)}</b>.</p>
       <div class="pair"><div class="col"><div class="chart-wrap short"><canvas id="soc-chartAportes"></canvas></div></div>
       <div class="col"><table style="width:100%;border-collapse:collapse;font-size:12.5px;">
         <thead><tr><th ${th}></th><th ${thr}>Arca</th><th ${thr}>Camurim</th></tr></thead>
         <tbody>
-        <tr><td ${td}>Depósitos e Pix na conta da JV (C6), líquidos de valores destinados aos lotes da Camurim</td><td ${tdr}>${brl(a.arca.banco)}</td><td ${tdr}>${brl(a.camurim.pixBruto + a.camurim.ajusteLotes)}</td></tr>
-        <tr><td ${td}>(−) Gastos dos lotes pagos pela conta da JV (só da Camurim)</td><td ${tdr}>—</td><td ${tdr}>${brl(a.camurim.gastoLotes)}</td></tr>
+        <tr><td ${td}>Depósitos e Pix na conta da JV (C6)</td><td ${tdr}>${brl(a.arca.banco)}</td><td ${tdr}>${brl(a.camurim.pixBruto + a.camurim.ajusteLotes)}</td></tr>
         <tr><td ${td}>Pagamentos diretos fora da conta da JV</td><td ${tdr}>${brl(a.arca.direto)}</td><td ${tdr}>${a.camurim.direto?brl(a.camurim.direto):'—'}</td></tr>
         <tr><td ${td}>Terrenos integralizados na JV (2 × R$ 70.000)</td><td ${tdr}>—</td><td ${tdr}>${brl(a.camurim.terrenos)}</td></tr>
-        <tr><td ${tdT}>Total aportado</td><td ${tdTr}>${brl(a.arca.total)}</td><td ${tdTr}>${brl(a.camurim.total)}</td></tr>
-        <tr><td ${td}>Participação</td><td ${tdr}>${pct(a.arca.pct)}</td><td ${tdr}>${pct(a.camurim.pct)}</td></tr>
+        <tr><td ${tdT}>Total aportado</td><td ${tdTr}>${brl(a.arca.total)}</td><td ${tdTr}>${brl(brutoCam)}</td></tr>
+        <tr><td ${td}>Participação nos aportes</td><td ${tdr}>${pct(a.arca.total/(a.arca.total+brutoCam))}</td><td ${tdr}>${pct(brutoCam/(a.arca.total+brutoCam))}</td></tr>
+        <tr><td ${td}>Gastos dos lotes exclusivos da Camurim pagos depois pela conta da JV</td><td ${tdr}>—</td><td ${tdr}>${brl(-a.camurim.gastoLotes)}</td></tr>
+        <tr><td ${td}>(−) Dedução do aporte da Camurim</td><td ${tdr}>—</td><td ${tdr}>${brl(a.camurim.gastoLotes)}</td></tr>
+        <tr><td ${tdT}>Aporte após a dedução</td><td ${tdTr}>${brl(a.arca.total)}</td><td ${tdTr}>${brl(a.camurim.total)}</td></tr>
+        <tr><td ${td}>Participação após a dedução</td><td ${tdr}>${pct(a.arca.pct)}</td><td ${tdr}>${pct(a.camurim.pct)}</td></tr>
+        <tr><td ${tdT}>Reembolso devido pela Camurim (gastos dos lotes pagos pela JV)</td><td ${tdT}></td><td ${tdTr}>${brl(-a.camurim.gastoLotes)}</td></tr>
         </tbody></table></div></div>
-      <p style="font-size:11.5px;color:#9aa4b2;margin:8px 0 0;">Valores sujeitos à conferência dos comprovantes dos pagamentos diretos e do valor dos terrenos.</p>
+      <p style="font-size:11.5px;color:#9aa4b2;margin:8px 0 0;">A parte da Arca nesse reembolso (${brl(-a.camurim.gastoLotes/2)}) compõe o repasse do item 4. Valores sujeitos à conferência dos comprovantes dos pagamentos diretos e do valor dos terrenos.</p>
     </div>
 
     <div class="slide">
@@ -287,9 +292,11 @@ function renderSociedade(S, targetId){
     </div>`;
   if(typeof Chart==='undefined') return;
   new Chart(document.getElementById('soc-chartAportes'), { type:'bar',
-    data:{ labels:['Arca','Camurim'], datasets:[{ data:[a.arca.total,a.camurim.total], backgroundColor:['#C9B183','#16352a'], borderRadius:2, barPercentage:0.5 }] },
-    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
-      scales:{ x:{ beginAtZero:true, grid:{display:false}, ticks:{ callback:v=>brlK(v), font:{size:11} } }, y:{ grid:{display:false}, ticks:{ font:{size:12,weight:'700'} } } } } });
+    data:{ labels:['Arca','Camurim'], datasets:[
+      { label:'Aporte após dedução', data:[a.arca.total,a.camurim.total], backgroundColor:['#C9B183','#16352a'], borderRadius:2, barPercentage:0.5 },
+      { label:'Gastos dos lotes pagos pela JV (a reembolsar)', data:[0,-a.camurim.gastoLotes], backgroundColor:'#B3432B', borderRadius:2, barPercentage:0.5 } ] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:10}}}},
+      scales:{ x:{ stacked:true, beginAtZero:true, grid:{display:false}, ticks:{ callback:v=>brlK(v), font:{size:11} } }, y:{ stacked:true, grid:{display:false}, ticks:{ font:{size:12,weight:'700'} } } } } });
   new Chart(document.getElementById('soc-chartGastos'), { type:'bar',
     data:{ labels:S.gastos.map(g=>cap(g.nome)), datasets:[{ data:S.gastos.map(g=>g.custo), backgroundColor:S.gastos.map(g=>g.jv?'#16352a':'#C9B183'), borderRadius:2, barPercentage:0.6 }] },
     options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
