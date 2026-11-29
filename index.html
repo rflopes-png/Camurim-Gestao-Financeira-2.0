@@ -205,9 +205,12 @@ function renderSociedade(S, targetId){
         <tr><td ${td}>Participação nos aportes</td><td ${tdr}>${pct(pctBA)}</td><td ${tdr}>${pct(pctBC)}</td></tr>
         <tr><td ${td}>Gastos dos lotes exclusivos da Camurim, pagos depois pela conta da JV (recurso das duas empresas)</td><td ${tdr}>—</td><td ${tdr}>${brl(-a.camurim.gastoLotes)}</td></tr>
         <tr><td ${td}>Parte da Arca nesses gastos (50%)</td><td ${tdr}>${brl(-a.camurim.gastoLotes/2)}</td><td ${tdr}></td></tr>
-        <tr><td ${tdT}>Devolução da Camurim à Arca (50% dos gastos dos lotes) — entra no item 4</td><td ${tdT}></td><td ${tdTr}>${brl(-a.camurim.gastoLotes/2)}</td></tr>
+        <tr><td ${td}>(+) Devolução da Camurim à Arca (50% dos gastos dos lotes)</td><td ${tdr}></td><td ${tdr}>${brl(ac.lotesMetade)}</td></tr>
+        <tr><td ${td}>(−) Compensação da diferença de aportes (a Arca compensa 50% de ${brl(brutoCam-a.arca.total)})</td><td ${tdr}></td><td ${tdr}>${brl(ac.equalizPre)}</td></tr>
+        <tr><td ${td}>(+) Despesa de lote paga diretamente pela Arca (ART do Lote 16 QAH)</td><td ${tdr}></td><td ${tdr}>${brl(ac.lotesArca)}</td></tr>
+        <tr><td ${tdT}>Previsão do acerto: repasse da ${devedor} à ${credor}</td><td ${tdT}></td><td ${tdTr}>${brl(Math.abs(ac.repasse))}</td></tr>
         </tbody></table></div></div>
-      <p style="font-size:11.5px;color:#9aa4b2;margin:8px 0 0;">Esta devolução é um dos componentes do repasse do item 4, que também considera a diferença de aportes a favor da Camurim e a despesa de lote paga pela Arca. Valores sujeitos à conferência dos comprovantes dos pagamentos diretos e do valor dos terrenos.</p>
+      <p style="font-size:11.5px;color:#9aa4b2;margin:8px 0 0;">O cálculo do acerto é detalhado no item 4. Valores sujeitos à conferência dos comprovantes dos pagamentos diretos e do valor dos terrenos.</p>
     </div>
 
     <div class="slide">
